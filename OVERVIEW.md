@@ -8,6 +8,8 @@ secure-input lets an agent ask you for a password, an API key, a token or a whol
 
 The pill, the form and the settings screen follow the app's language: English, Korean, Spanish or Ukrainian, and English for any other. Paseo has no Ukrainian setting yet.
 
+On Paseo 0.21 or newer, a new form can send a notification that opens the requesting chat. The message contains no form details or values. Paseo controls delivery and can suppress it while the chat is focused.
+
 ## What the agent sees
 
 The agent has four tools, which Paseo serves beside its own: `request_secret` to ask, then `request_status`, `cancel_request` and `release_secret`. After the request tool confirms that a request is pending, it directs the agent to explain the request and point you to the button in the same chat. Once you submit, the agent gets a message with the path of each file. No tool result, message, status or log holds a value. The skill that comes with the plugin tells the agent to move each value only by redirection or by copy, and never to read it.

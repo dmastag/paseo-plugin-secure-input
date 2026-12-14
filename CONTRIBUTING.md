@@ -1,6 +1,6 @@
 # Contributing
 
-secure-input is a TypeScript plugin for Paseo 0.14.0-beta.1 and later: a React Native half in the Paseo app (the pill, the form, the settings screen) and a Node.js half on the daemon (the tools, the requests, the sets in `drop/`). A change must keep [SECURITY.md](SECURITY.md) true: no value in a tool result, a message, a pill, a status, an RPC answer, a log or a state file. Update the user documentation when behavior changes, and verify its claims against the implementation.
+secure-input is a TypeScript plugin for Paseo 0.15.0 and later: a React Native half in the Paseo app (the pill, the form, the settings screen) and a Node.js half on the daemon (the tools, the requests, the sets in `drop/`). A change must keep [SECURITY.md](SECURITY.md) true: no value in a tool result, a message, a pill, a status, an RPC answer, a log or a state file. Update the user documentation when behavior changes, and verify its claims against the implementation.
 
 ## Setup
 
@@ -65,7 +65,7 @@ Observed on Paseo 0.14.0-beta.1 with Claude Code 2.1.311 and Codex 0.164.0: Clau
 
 ## Paseo compatibility
 
-`paseo-plugin.json` claims Paseo `>=0.14.0-beta.1`, an open range: a new Paseo release needs no change to the plugin, and no document names a newest supported release. The SDK stays pinned at the oldest release the range admits (see [Setup](#setup)). The [Paseo compatibility workflow](.github/workflows/paseo-compat.yml) finds out when a release breaks the plugin: every day, or by hand for the versions you give it, it tests npm's `latest` and `beta` of `@getpaseo/cli` on macOS and Ubuntu, with no provider key and no secret.
+`paseo-plugin.json` claims Paseo `>=0.15.0`, an open range: a new Paseo release needs no change to the plugin, and no document names a newest supported release. The SDK stays pinned at the oldest release the range admits (see [Setup](#setup)). The [Paseo compatibility workflow](.github/workflows/paseo-compat.yml) finds out when a release breaks the plugin: every day, or by hand for the versions you give it, it tests npm's `latest` and `beta` of `@getpaseo/cli` on macOS and Ubuntu, with no provider key and no secret.
 
 ```mermaid
 flowchart LR
@@ -84,15 +84,15 @@ One run of `scripts/paseo-compat.mjs <version>` prints a line per step and ends 
 | Step | What it checks |
 | --- | --- |
 | 1 range | The release's own `assertPluginCompatibility` (`@getpaseo/protocol`) admits it for the daemon and the app. A release outside the range is skipped, not failed. |
-| 2 sdk | With `--with-sdk`, as the workflow runs it: `npm run typecheck` and `npm test` against the release's `@getpaseo/*`, installed over the pinned ones and put back afterwards. |
+| 2 sdk | With `--with-sdk`, as the workflow runs it: `npm run typecheck` and `npm test` against the release's `@getpaseo/*` and its exact Zod peer when specified, installed over the pinned ones and put back afterwards. |
 | 3 daemon | The release's CLI, in a temporary prefix, starts a daemon in a temporary home on a free port, never 6767. The plugin, installed from the checkout, is `running` and logs "Plugin ready". |
 | 4 rpc | Through that daemon, with the release's client: the diagnostics answer parses with the plugin's own schema, and reading an unknown request gets the plugin's refusal. |
 | 5 hooks | An agent of the built-in `mock` provider opens its session through the plugin's `agent.session_open` hook and runs one turn; the diagnostics then show no hook failure. |
 | 6 cleanup | The daemon stops, the pinned SDK is back and the temporary directory goes, after a failure, a timeout, Ctrl-C or a hangup too. Each command runs in a process group of its own, which a timeout kills whole. Only killing the script itself (`kill -9`) leaves them behind. |
 
 ```sh
-npm run test:paseo -- 0.14.0-beta.1              # steps 1 and 3 to 6, against that release
-npm run test:paseo -- 0.14.0-beta.1 --with-sdk   # with step 2
+npm run test:paseo -- 0.15.0              # steps 1 and 3 to 6, against that release
+npm run test:paseo -- 0.15.0 --with-sdk   # with step 2
 ```
 
 It is safe to run inside a Paseo agent: what it starts gets an allowlist of the environment (no provider key or configuration directory, no `PASEO_*`) and a home directory of its own, and talks only to the daemon it started. The mock provider needs no key, but it calls no tools, so the four tools stay unexercised; for a beta, add a round of [live validation](#live-validation) with a real agent.

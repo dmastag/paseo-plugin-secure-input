@@ -1,3 +1,4 @@
+import { capabilities, toolContext } from "./host-fixtures";
 import type { PluginRpcContract } from "@getpaseo/plugin";
 import type { AgentToolContext, AgentToolDefinition, AgentToolResult, PluginHandlerContext } from "@getpaseo/plugin/server";
 import { toJsonSchemaCompat } from "@modelcontextprotocol/sdk/server/zod-json-schema-compat.js";
@@ -84,7 +85,7 @@ function fakeDaemon() {
 // which is what lets one fixture type against the SDK before 0.14 and against 0.14's, where all four are required.
 // Paseo 0.16 adds two members to the request and to the agent a tool is called as. Spread in from a const without a
 // type for the same reason: required under 0.16's SDK, unknown under the pinned one.
-const since016 = { background: false, metadata: {} };
+const since016 = { ...capabilities, background: false, metadata: {} };
 /** The agent as the daemon hands it to a tool. */
 const hookAgent = (agent: ToolAgent) => ({ ...since016, ...agent });
 
@@ -161,11 +162,11 @@ beforeEach(async () => {
  * agent. The input goes in as the caller wrote it, without the check the daemon makes first: whatever that check lets
  * through, the tool holds to its own rules.
  */
-async function call(on: Started, name: string, input: unknown, agent: ToolAgent, signal = new AbortController().signal): Promise<AgentToolResult & { text: string }> {
+async function call(on: Started, name: string, input: unknown, agent: ToolAgent, signal = new AbortController().signal, context = toolContext): Promise<AgentToolResult & { text: string }> {
   const opened = (await on.before("agent.open.before", sessionFor(agent), daemon.port)) as SessionOpenRequest;
   const tool = opened.tools.find((candidate) => candidate.name === name);
   if (tool === undefined) throw new Error(`the session was not given ${name}`);
-  const result = await tool.execute(input, { agent: hookAgent(agent), paseo: daemon.port as unknown as AgentToolContext["paseo"], signal });
+  const result = await tool.execute(input, { ...context, agent: hookAgent(agent), paseo: daemon.port as unknown as AgentToolContext["paseo"], signal });
   if (typeof result.text !== "string") throw new Error(`${name} answered with no text`);
   return result as AgentToolResult & { text: string };
 }
@@ -715,4 +716,18 @@ describe("the session-open hook", () => {
     expect(plugin.status.lastHookFailure).toBe("agent.open.before: unexpected");
     expect(plugin.logs).toEqual(Array.from({ length: 4 }, () => "secure-input: hook_failed agent.open.before unexpected"));
   });
+});
+
+it("notifies only after creating a form without exposing the request, even if push fails", async () => {
+  const sent: unknown[] = [];
+  const context = { notifications: { send: async (...args: unknown[]): Promise<never> => {
+    sent.push(...args);
+    throw new Error("unavailable");
+  } } };
+  const result = await call(plugin, "request_secret", asking, agentA, undefined, context);
+  expect(answerOf(result).status).toBe("pending");
+  expect(sent).toEqual([{ title: "Secure Input", body: "Open the chat to complete a form.",
+    key: "secure-input-form", open: { type: "agent", agentId: agentA.id } }]);
+  await call(plugin, "request_secret", {}, agentA, undefined, context);
+  expect(sent).toHaveLength(1);
 });

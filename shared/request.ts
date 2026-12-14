@@ -1,3 +1,4 @@
+import { boundedText } from "./shown";
 import { z } from "zod";
 import { KEY_PATTERN, LIMITS, RESERVED_KEYS, caseCollision } from "./limits";
 
@@ -26,7 +27,7 @@ export const FieldSchema = z
       .regex(KEY_PATTERN)
       .refine((key) => !RESERVED_KEYS.includes(key), "this key name is reserved")
       .describe(DESCRIBED.key),
-    label: z.string().max(LIMITS.label).optional().describe(DESCRIBED.label),
+    label: boundedText(LIMITS.label).optional().describe(DESCRIBED.label),
     optional: z.boolean().optional().describe(DESCRIBED.optional),
     kind: z.enum(["text", "file"]).optional().describe(DESCRIBED.kind),
     format: z.enum(["json", "pem", "any"]).optional().describe(DESCRIBED.format),
@@ -37,7 +38,7 @@ export const FieldSchema = z
 /** The members of a request, as the agent writes them: the input of the `request_secret` tool. */
 export const SecretRequestShape = z
   .object({
-    reason: z.string().max(LIMITS.reason).default("").describe(DESCRIBED.reason),
+    reason: boundedText(LIMITS.reason).default("").describe(DESCRIBED.reason),
     fields: z.array(FieldSchema).max(LIMITS.fields).default([]).describe(DESCRIBED.fields),
   })
   .strict();

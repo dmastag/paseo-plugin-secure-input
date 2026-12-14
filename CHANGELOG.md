@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 - 2026-12-14
+
+### Changed
+
+- Notify the requesting chat about a pending form on supported hosts without including any form content.
+- Check SDK-specific Zod versions and preserve Unicode length limits and outbox validation across releases.
+
 ## 0.4.3 - 2026-12-10
 
 ### Added

@@ -723,8 +723,14 @@ function sdkPackages() {
 /** Step 2: the plugin's typecheck and tests against the SDK of `version`, installed over the pinned one. */
 async function sdk(ctx) {
   const packages = sdkPackages();
-  ctx.sdkReplaced = packages;
-  const install = await ctx.proc.npm(["install", "--no-save", "--ignore-scripts", "--no-audit", "--no-fund", "--loglevel=error", ...packages.map(({ name }) => `${name}@${ctx.version}`)], { timeoutMs: 300_000 });
+  // Paseo pins zod exactly. Use the target SDK's peer only during this check.
+  const peer = await ctx.proc.npm(["view", `@getpaseo/plugin@${ctx.version}`, "peerDependencies.zod", "--json"], { timeoutMs: 60_000 });
+  if (peer.code !== 0) throw new Unverified("cannot resolve SDK zod peer: " + failureOf(peer));
+  const zod = JSON.parse(peer.stdout.trim() || "null");
+  const locked = JSON.parse(readFileSync(join(ROOT, "package-lock.json"), "utf8")).packages["node_modules/zod"].version;
+  const extra = typeof zod === "string" && /^\d+\.\d+\.\d+$/.test(zod) ? ["zod@" + zod] : [];
+  ctx.sdkReplaced = [...packages, { name: "zod", locked }];
+  const install = await ctx.proc.npm(["install", "--no-save", "--ignore-scripts", "--no-audit", "--no-fund", "--loglevel=error", ...extra, ...packages.map(({ name }) => `${name}@${ctx.version}`)], { timeoutMs: 300_000 });
   if (install.code !== 0) {
     // A package the plugin depends on that the release does not publish is the plugin's to deal with; anything else is npm's.
     const Failure = ["ETARGET", "E404"].includes(npmCode(install)) ? StepFailure : Unverified;

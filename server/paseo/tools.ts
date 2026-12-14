@@ -136,10 +136,22 @@ export function agentTools({ registry, runtime, started, drop }: ToolDeps): Agen
       description: REQUEST_SECRET,
       input: SecretRequestShape,
       // The shape is what the daemon checks a call against; the registry holds the input to the whole request schema.
-      execute: (input, { agent, paseo, signal }) =>
-        answer(paseo, () => {
+      execute: (input, context) =>
+        answer(context.paseo, async () => {
+          const { agent, signal } = context;
           if ((agent as ToolAgent).background === true) throw new SecureInputError("invalid_request", BACKGROUND_AGENT);
-          return registry.create(identityOf(agent), input, { signal });
+          const created = await registry.create(identityOf(agent), input, { signal });
+          // Paseo 0.21 handles focus suppression and per-agent deduplication. Never put form data on a lock screen.
+          const { notifications } = context as AgentToolContext & {
+            notifications?: { send(input: { title: string; body: string; key: string; open: { type: "agent"; agentId: string } }): Promise<unknown> };
+          };
+          if (!signal.aborted && notifications && registry.get(created.requestId)?.state === "pending") {
+            try {
+              void notifications.send({ title: "Secure Input", body: "Open the chat to complete a form.",
+                key: "secure-input-form", open: { type: "agent", agentId: agent.id } }).catch(() => {});
+            } catch { /* A missing notification must never invalidate a created form. */ }
+          }
+          return created;
         }),
     }),
     defineAgentTool({
