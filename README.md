@@ -65,6 +65,8 @@ The agent has four tools beside Paseo's own: `request_secret` (named keys, or no
 
 ## What you see
 
+On Paseo 0.21 or newer, a new form can send a notification that opens the requesting chat. The message contains no form details or values. Paseo controls delivery and can suppress it while the chat is focused.
+
 A pill in the agent's chat holds the key names, never a value: «Secret for the agent» or «Secrets for the agent» while it waits for you, green «Delivered» once delivered and grey once the files are gone, struck through when declined, cancelled, expired or refused, and red «Suspicious submission» when a second, different submission came after delivery. Pressing the waiting pill opens the form over the chat: a hidden row per key with an eye to show it, dim names on optional keys, **+** for a row of your own (the paperclip makes it a file row), ✕ at the top to decline. A form holds at most 32 rows, including yours; → stays disabled while a required field or a row you added is incomplete, or while there is nothing to send. Closing the form any other way declines nothing and throws away what you typed. A file row takes a file picked or dropped on the desktop, or pasted on the desktop and the phone (Paseo gives plugins no file picker there); the plugin reads no clipboard. The form shows neither the agent's reason nor its labels.
 
 **Secure input**, in the plugin's settings, runs «Check», shows the sets on the daemon and the requests that wait («Secrets on the server», «Waiting requests», «Errors»), and has «Delete all secret files now», which tries to delete every set; some may already be gone when «Could not delete» appears, so check «Secrets on the server» for what remains.

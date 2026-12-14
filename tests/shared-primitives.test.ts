@@ -1,7 +1,7 @@
 import { symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { z } from "zod";
+import { boundedText } from "../shared/shown";
 import { decodedLength, fromBase64Url, randomBytes, toBase64Url, toHex, utf8, utf8Length } from "../shared/bytes";
 import { canonicalJson } from "../shared/canonical";
 import { ERROR_CODES, SecureInputError, errorDetailOf } from "../shared/errors";
@@ -193,8 +193,8 @@ describe("codePointLength", () => {
   });
 
   // The reason it exists: a limit a schema states and a check written by hand beside it must count alike.
-  it("counts what a Zod string maximum counts, at the limit and one over it", () => {
-    const atMost = z.string().max(4);
+  it("matches the request schema across Zod versions, at the limit and one over it", () => {
+    const atMost = boundedText(4);
     for (const text of ["abcd", "abcde", key.repeat(4), key.repeat(5), `${key}${high}ab`, `${key}${high}abc`, high.repeat(4), high.repeat(5), `ab${key}${key}`, `abc${key}${key}`]) {
       expect(atMost.safeParse(text).success, JSON.stringify(text)).toBe(codePointLength(text) <= 4);
     }

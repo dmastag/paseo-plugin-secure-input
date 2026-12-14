@@ -1,6 +1,6 @@
 /**
  * How long a text is, in code points: a pair of surrogates counts once, a lone surrogate as itself. This is the unit
- * the schemas state their limits in (Zod's string maximum counts code points, and so does `maxLength` of JSON Schema),
+ * the schemas state their limits in (matching JSON Schema's `maxLength`),
  * so a check written by hand beside a schema counts with this and not with `.length`, which counts UTF-16 units and
  * would refuse half of what the schema accepts of text outside the basic plane. Nothing is allocated.
  *

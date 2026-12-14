@@ -274,6 +274,8 @@ export class Outbox {
     const seen = new Set<string>();
     const items: Stored[] = [];
     for (const candidate of parsed) {
+      // Some Zod releases silently omit this extra JSON key before strict validation.
+      if (candidate && typeof candidate === "object" && Object.hasOwn(candidate, "__proto__")) continue;
       const result = StoredSchema.safeParse(candidate);
       if (!result.success || !this.isCurrent(result.data, now) || seen.has(identityOf(result.data))) continue;
       seen.add(identityOf(result.data));
