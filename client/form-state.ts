@@ -95,7 +95,9 @@ function valueOf(t: Translate, row: FormRow): { error: string | null; entry: ((k
 export function checkForm(t: Translate, form: FormState): { entries: PayloadEntry[] | null; errors: ReadonlyMap<string, string>; total: string | null } {
   const errors = new Map<string, string>();
   const taken = new Map<string, string>();
-  const ready: Array<() => PayloadEntry> = [];
+  // Hermes can reuse a loop binding for every deferred callback in a dynamically
+  // loaded bundle. Keep each pair as data and defer file encoding until all rows pass.
+  const ready: Array<{ key: string; entry: (key: string) => PayloadEntry }> = [];
   let complete = true;
   for (const row of form.rows) {
     const name = nameOf(t, row, taken);
@@ -112,12 +114,11 @@ export function checkForm(t: Translate, form: FormState): { entries: PayloadEntr
     } else if (key === null) {
       complete = false;
     } else {
-      const entry = value.entry;
-      ready.push(() => entry(key));
+      ready.push({ key, entry: value.entry });
     }
   }
   if (!complete) return { entries: null, errors, total: null };
-  const entries = ready.map((make) => make());
+  const entries = ready.map(({ key, entry }) => entry(key));
   if (payloadSize(entries) > MAX_PAYLOAD_BYTES) return { entries: null, errors, total: t("form.totalTooLarge", { kib: MAX_PAYLOAD_BYTES / 1024 }) };
   if (entries.length === 0 || entries.length > LIMITS.fields) return { entries: null, errors, total: null };
   return { entries, errors, total: null };
