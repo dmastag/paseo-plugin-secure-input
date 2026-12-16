@@ -51,6 +51,13 @@ describe("the form a view gives", () => {
 });
 
 describe("checkForm", () => {
+  it("keeps both text fields in order across an empty optional row", () => {
+    const form = formFromView(view([text("FIRST"), text("OPTIONAL", true), text("SECOND")]));
+    type(form, "field:FIRST", "one");
+    type(form, "field:SECOND", "two");
+    expect(checkForm(t, form).entries).toEqual([{ key: "FIRST", value: "one" }, { key: "SECOND", value: "two" }]);
+  });
+
   it("sends text and files, leaves out empty optional fields, and wants nothing else to be ready", () => {
     const form = formFromView(view([text("API_KEY"), file("SA", "json"), text("OPT", true)]));
     type(form, "field:API_KEY", "value-one");

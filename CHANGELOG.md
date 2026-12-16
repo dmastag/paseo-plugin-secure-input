@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 - 2026-12-16
+
+### Fixed
+
+- Keep each field paired with its own value on mobile. Forms with several entries could repeat the last field and fail with `invalid_request`.
+
 ## 0.5.0 - 2026-12-14
 
 ### Changed
