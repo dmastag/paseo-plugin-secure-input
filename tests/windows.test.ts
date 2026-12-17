@@ -2,6 +2,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { buildView } from "../server/core/view";
+import { RequestViewSchema } from "../shared/view";
+import { agent, harness, read, submit } from "./registry-harness";
 import { validateEntries } from "../server/core/entries";
 import { holdDirectory } from "../server/io/directory";
 import { DropStore, filePath, setPath } from "../server/io/drop";
@@ -20,6 +23,27 @@ describe("isDeviceName", () => {
     }
     for (const name of ["NULL", "CONFIG", "COM", "COM10", "API_KEY", "_NUL"]) expect(isDeviceName(name, true), name).toBe(false);
   });
+});
+
+it("delivers two sealed fields to separate files and releases the set on the agent's request", async () => {
+  const { dataDir, registry, dropRoot } = harness(tempDir("si [delivery] "));
+  await holdDirectory(dataDir, "data");
+  try {
+    if (onWindows) {
+      expect(await codeOfAsync(() => registry.create(agent(), { fields: [{ key: "NUL" }] }))).toBe("invalid_request");
+    }
+    const fields = [{ key: "FIRST" }, { key: "SECOND" }];
+    const { requestId } = await registry.create(agent(), { fields });
+    const view = RequestViewSchema.parse(buildView(registry, requestId));
+    expect(view.windowsKeys ?? false).toBe(onWindows);
+    const entries = [{ key: "FIRST", value: "sample-first" }, { key: "SECOND", value: "sample-second" }];
+    expect(await submit(registry, requestId, entries)).toEqual({ ok: true, state: "delivered" });
+    for (const { key, value } of entries) expect(read(filePath(dropRoot, requestId, key))).toBe(value);
+    expect(await registry.release(agent().agentId, requestId)).toMatchObject({ state: "released", releasedBy: "agent" });
+    expect(existsSync(setPath(dropRoot, requestId))).toBe(false);
+  } finally {
+    await registry.shutdown();
+  }
 });
 
 /** The entries of a path's access list, as `icacls` prints them: `ACCOUNT:(flags)`. */
@@ -48,6 +72,17 @@ describe.runIf(onWindows)("on Windows", () => {
       expect(entries[0]!.toLowerCase(), path).toMatch(/:(\(i\))?(\(oi\)\(ci\))?\(f\)$/);
       expect(entries[0]!.toLowerCase().startsWith(`${account}:`), path).toBe(true);
     }
+  });
+
+  it("rechecks the same directory when its access list changes between writes", async () => {
+    const root = join(tempDir("si user's [drop] "), "drop");
+    const store = new DropStore(root);
+    await store.hold();
+    execFileSync("icacls.exe", [root, "/grant", "*S-1-1-0:(OI)(CI)R", "/q"]);
+    expect(accessList(root).length).toBeGreaterThan(1);
+    await store.write(ID, [{ key: "FIRST", bytes: bytes("sample") }]);
+    expect(accessList(root)).toHaveLength(1);
+    expect(accessList(filePath(root, ID, "FIRST"))).toHaveLength(1);
   });
 
   it("writes bytes as given, keeps a set that is there, releases it and sweeps the rest", async () => {

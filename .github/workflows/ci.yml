@@ -55,7 +55,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
       - name: Run the Windows tests
-        run: npm test -- tests/windows.test.ts
+        run: npm test -- tests/windows.test.ts tests/form-state.test.ts
 
   package:
     name: Package

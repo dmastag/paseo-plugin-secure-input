@@ -14,7 +14,7 @@ npm test -- tests/registry.test.ts   # one file
 
 The tests use real files, directories and child processes, need `git` and `/bin/sh`, and refuse to run as root: their permission cases need a user the kernel can refuse. The suite passes on macOS and on Linux; the plugin itself has been run on macOS only.
 
-On Windows most of the suite cannot pass, because it is built from POSIX permissions, links and `/bin/sh`. `npm run typecheck` and `npm test -- tests/windows.test.ts` are the checks there. That file tests the Windows access lists, names and paths against the real system, and skips those cases elsewhere.
+On Windows most of the suite cannot pass, because it is built from POSIX permissions, links and `/bin/sh`. `npm run typecheck` and `npm test -- tests/windows.test.ts tests/form-state.test.ts` cover Windows access lists, form validation, sealed two-field delivery and release. The filesystem tests require Windows PowerShell 5.1 and a local volume with Windows ACL support.
 
 `npm run typecheck` checks three projects. `tsconfig.server.json` holds the daemon half and the tests that load nothing of the app, with Node's types; `tsconfig.client.json` the app half, which runs on Hermes, with neither Node's types nor the DOM's; `tsconfig.client-tests.json` the tests that import modules of `client/`, which bring React Native's global types with them. A new test that imports `client/` goes in the third project and in the exclusions of the first; `tests/client-boundaries.test.ts` fails until it does.
 
